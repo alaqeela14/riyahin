@@ -40,8 +40,8 @@ jobs:
 
           candidates = [Path("android/settings.gradle"), Path("android/build.gradle")]
           patterns = [
-              re.compile(r'(id\\s+["\\']org\\.jetbrains\\.kotlin\\.android["\\']\\s+version\\s+["\\'])[^"\\']+(["\\'])'),
-              re.compile(r'(ext\\.kotlin_version\\s*=\\s*["\\'])[^"\\']+(["\\'])'),
+              re.compile(r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["'])"""),
+              re.compile(r"""(ext\.kotlin_version\s*=\s*["'])[^"']+(["'])"""),
           ]
 
           for path in candidates:
@@ -49,7 +49,7 @@ jobs:
                   continue
               content = path.read_text()
               for pattern in patterns:
-                  updated, count = pattern.subn(r'\\g<1>1.9.22\\g<2>', content, count=1)
+                  updated, count = pattern.subn(r'\g<1>1.9.22\g<2>', content, count=1)
                   if count:
                       path.write_text(updated)
                       print(f"Pinned Kotlin Gradle plugin to 1.9.22 in {path}")
