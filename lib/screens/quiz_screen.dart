@@ -62,6 +62,13 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: const Center(child: Text('لا توجد أسئلة متاحة في هذا القسم.')),
+      );
+    }
+
     final question = _question;
     final answered = _selectedIndex != null;
     final progress = (_index + 1) / widget.questions.length;
@@ -97,17 +104,15 @@ class _QuizScreenState extends State<QuizScreen> {
               final isSelected = index == _selectedIndex;
               Color? background;
               if (answered && isCorrect) {
-                background = Colors.green.withValues(alpha: 0.14);
+                background = Colors.green.withOpacity(0.14);
               } else if (answered && isSelected && !isCorrect) {
-                background = Colors.red.withValues(alpha: 0.12);
+                background = Colors.red.withOpacity(0.12);
               }
               return Card(
                 color: background,
                 child: ListTile(
                   onTap: answered ? null : () => _selectAnswer(index),
-                  leading: CircleAvatar(
-                    child: Text(String.fromCharCode(0x أ + index)),
-                  ),
+                  leading: CircleAvatar(child: Text('${index + 1}')),
                   title: Text(question.options[index]),
                   trailing: answered && isCorrect
                       ? const Icon(Icons.check_circle, color: Colors.green)
