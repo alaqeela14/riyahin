@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رياحين — لوحة التحكم</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brown-dark: #4A3728; --brown-deep: #33251A;
+    --bg: #F5EFE6; --card: #FCFBF9; --card-soft: #F5EFE6;
+    --gold: #B08654; --gold-light: #C9A375;
+    --gold-soft: rgba(176,134,84,.14);
+    --text: #3B2F25; --muted: #857A6E;
+    --border: #E5DDD3;
+    --success: #4E7A51; --success-bg: #EBF3EC;
+    --danger: #C0564B; --danger-bg: #FBECEB;
+    --info: #3B82F6; --info-bg: #EFF6FF;
+  }
+  body {
+    font-family: "Segoe UI", Tahoma, "Cairo", "Noto Kufi Arabic", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; direction: rtl;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  /* ═══ Login ═══ */
+  .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .login-box {
+    background: var(--card); border-radius: 20px; padding: 32px 28px;
+    box-shadow: 0 10px 40px rgba(74,55,40,.15); max-width: 400px; width: 100%;
+    text-align: center;
+  }
+  .login-box h1 { font-size: 24px; color: var(--brown-dark); margin-bottom: 8px; }
+  .login-box p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .login-box .icon { font-size: 48px; margin-bottom: 8px; }
+  .login-box input {
+    width: 100%; padding: 14px; border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 16px; font-family: inherit;
+    background: var(--card-soft); text-align: center; outline: none;
+    margin-bottom: 12px;
+  }
+  .login-box input:focus { border-color: var(--gold); background: white; }
+  .login-box button {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, var(--brown-dark), var(--brown-deep));
+    color: white; border: none; border-radius: 12px; font-size: 16px;
+    font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .login-error { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* ═══ Dashboard ═══ */
+  .dashboard { display: none; }
+  .dashboard.active { display: block; }
+
+  .top-bar {
+    background: linear-gradient(160deg, var(--brown-dark), var(--brown-deep));
+    color: #F4ECE1; padding: 20px 24px; border-radius: 20px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 8px 24px rgba(51,37,26,.25); margin-bottom: 20px;
+  }
+  .top-bar .logo { font-size: 38px; }
+  .top-bar .title { font-size: 22px; font-weight: 800; }
+  .top-bar .subtitle { font-size: 13px; opacity: .85; }
+  .top-bar .spacer { flex: 1; }
+  .top-bar button {
+    background: rgba(255,255,255,.15); color: white;
+    border: none; padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .top-bar button:hover { background: rgba(255,255,255,.25); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 4px 14px rgba(74,55,40,.08);
+  }
+  .stat-card .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .stat-card .value { font-size: 28px; font-weight: 800; color: var(--brown-dark); }
+  .stat-card .icon { font-size: 20px; margin-bottom: 4px; }
+
+  .toolbar {
+    background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 4px 14px rgba(74,55,40,.08); margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .toolbar button {
+    padding: 10px 16px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+    transition: transform .15s;
+  }
+  .toolbar button:active { transform: scale(.97); }
+  .btn-primary { background: var(--gold); color: white; }
+  .btn-secondary { background: var(--card-soft); color: var(--text); border: 1px solid var(--border) !important; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-info { background: var(--info); color: white; }
+  .btn-success { background: var(--success); color: white; }
+
+  .search-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search-row input, .search-row select {
+    padding: 12px; border: 1.5px solid var(--border); border-radius: 12px;
+    font-size: 14px; font-family: inherit; background: var(--card); outline: none;
+  }
+  .search-row input { flex: 1; }
+  .search-row input:focus, .search-row select:focus { border-color: var(--gold); }
+
+  .questions-list { display: grid; gap: 12px; }
+  .question-item {
+    background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 4px 14px rgba(74,55,40,.08);
+    border-right: 4px solid var(--gold);
+  }
+  .question-item .q-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .question-item .q-cat {
+    background: var(--gold-soft); color: var(--gold);
+    padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  }
+  .question-item .q-num {
+    font-size: 12px; color: var(--muted); font-weight: 700;
+  }
+  .question-item .q-text {
+    font-size: 15px; font-weight: 700; margin-bottom: 10px; line-height: 1.5;
+  }
+  .question-item .q-options {
+    font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.7;
+  }
+  .question-item .q-options .correct { color: var(--success); font-weight: 700; }
+  .question-item .q-actions { display: flex; gap: 6px; }
+  .question-item .q-actions button {
+    padding: 6px 12px; border-radius: 8px; border: none;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .q-edit { background: var(--gold); color: white; }
+  .q-del { background: var(--danger); color: white; }
+  .q-dup { background: var(--info-bg); color: var(--info); border: 1px solid var(--info) !important; }
+
+  .empty { background: var(--card); border-radius: 16px; padding: 40px; text-align: center; color: var(--muted); }
+
+  .info-box {
+    background: var(--info-bg); border: 1px solid var(--info);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 20px;
+    font-size: 13px; color: #1E40AF; line-height: 1.7;
+  }
+  .info-box strong { color: #1E3A8A; }
+
+  /* ═══ Modal ═══ */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(51,37,26,.55);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 18px; padding: 24px;
+    max-width: 500px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 18px; font-weight: 800; margin-bottom: 16px; color: var(--brown-dark); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 12px; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: 14px; font-family: inherit;
+    background: var(--card-soft); outline: none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--gold); background: white;
+  }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .modal .actions button {
+    padding: 10px 20px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .modal .cancel { background: transparent; color: var(--muted); }
+  .modal .confirm { background: var(--gold); color: white; }
+
+  /* ═══ Toast ═══ */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--brown-dark); color: white;
+    padding: 12px 24px; border-radius: 12px; z-index: 1000;
+    font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3);
+    animation: toastIn .3s ease;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ Login ═══ -->
+<div id="login-screen" class="login-screen">
+  <div class="login-box">
+    <div class="icon">🔐</div>
+    <h1>لوحة تحكم رياحين</h1>
+    <p>هذه اللوحة منفصلة تمامًا عن التطبيق</p>
+    <input id="password-input" type="password" placeholder="كلمة السر" autofocus>
+    <button onclick="attemptLogin()">دخول</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ═══ Dashboard ═══ -->
+<div id="dashboard" class="dashboard">
+  <div class="wrap">
+
+    <div class="top-bar">
+      <div class="logo">🌿</div>
+      <div>
+        <div class="title">لوحة التحكم</div>
+        <div class="subtitle">إدارة أسئلة تطبيق رياحين</div>
+      </div>
+      <div class="spacer"></div>
+      <button onclick="logout()">🚪 خروج</button>
+    </div>
+
+    <div id="source-info" class="info-box">—</div>
+
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <div class="toolbar">
+      <button class="btn-primary" onclick="openAddModal()">➕ إضافة سؤال</button>
+      <button class="btn-success" onclick="exportJSON()">📤 تصدير questions.json</button>
+      <button class="btn-secondary" onclick="importJSON()">📥 استيراد JSON</button>
+      <button class="btn-secondary" onclick="loadFromServer()">🔄 تحديث من الخادم</button>
+      <button class="btn-secondary" onclick="previewApp()">👁️ معاينة التطبيق</button>
+      <button class="btn-danger" onclick="resetToDefaults()">♻️ استعادة الافتراضي</button>
+    </div>
+
+    <div class="search-row">
+      <input id="search-input" type="text" placeholder="🔍 بحث في الأسئلة..." oninput="renderQuestions()">
+      <select id="cat-filter" onchange="renderQuestions()">
+        <option value="">كل الفئات</option>
+      </select>
+    </div>
+
+    <div class="questions-list" id="questions-list"></div>
+
+  </div>
+</div>
+
+<!-- ═══ Add/Edit Modal ═══ -->
+<div class="modal-overlay" id="q-modal">
+  <div class="modal">
+    <h2 id="q-modal-title">إضافة سؤال</h2>
+    <input type="hidden" id="q-edit-index" value="-1">
+    <div class="field"><label>الفئة</label><input id="q-cat" type="text" placeholder="مثال: أهل البيت"></div>
+    <div class="field"><label>نص السؤال</label><textarea id="q-text"></textarea></div>
+    <div class="field"><label>الخيار 1</label><input id="q-o0" type="text"></div>
+    <div class="field"><label>الخيار 2</label><input id="q-o1" type="text"></div>
+    <div class="field"><label>الخيار 3</label><input id="q-o2" type="text"></div>
+    <div class="field"><label>الخيار 4</label><input id="q-o3" type="text"></div>
+    <div class="field">
+      <label>الإجابة الصحيحة</label>
+      <select id="q-correct">
+        <option value="0">الخيار 1</option>
+        <option value="1">الخيار 2</option>
+        <option value="2">الخيار 3</option>
+        <option value="3">الخيار 4</option>
+      </select>
+    </div>
+    <div class="field"><label>الشرح</label><textarea id="q-exp"></textarea></div>
+    <div class="field"><label>المصدر (اختياري)</label><input id="q-src" type="text"></div>
+    <div class="actions">
+      <button class="cancel" onclick="closeModal()">إلغاء</button>
+      <button class="confirm" onclick="saveQuestion()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// ⚠️ غيّر كلمة السر هنا (client-side — للحماية الأساسية فقط)
+// ═══════════════════════════════════════════════════════════════
+const ADMIN_PASSWORD = "admin123";
+
+// ═══════════════════════════════════════════════════════════════
+// الأسئلة الافتراضية (نفسها في التطبيق)
+// ═══════════════════════════════════════════════════════════════
+const DEFAULT_QUESTIONS = [
+  { cat: "أهل البيت", q: "من هو الإمام الأول عند المسلمين الشيعة؟", o: ["الإمام علي", "الإمام الحسن", "الإمام الحسين", "الإمام السجاد"], a: 0, exp: "الإمام علي بن أبي طالب عليه السلام هو الإمام الأول.", src: "الكافي، ج1" },
+  { cat: "أهل البيت", q: "ما هو لقب السيدة فاطمة بنت رسول الله؟", o: ["الزهراء", "الرضا", "التقي", "الهادي"], a: 0, exp: "تُلقّب السيدة فاطمة بالزهراء عليها السلام.", src: "بحار الأنوار" },
+  { cat: "أهل البيت", q: "في أي سنة هجرية استُشهد الإمام الحسين عليه السلام؟", o: ["50 هـ", "61 هـ", "70 هـ", "80 هـ"], a: 1, exp: "استُشهد الإمام الحسين في كربلاء سنة 61 للهجرة.", src: "الإرشاد للمفيد" },
+  { cat: "أهل البيت", q: "ما هو اللقب الأشهر للإمام علي بن أبي طالب؟", o: ["أمير المؤمنين", "الصادق", "الكاظم", "الجواد"], a: 0, exp: "يُلقّب الإمام علي بأمير المؤمنين عليه السلام.", src: "الكافي، ج1" },
+  { cat: "أهل البيت", q: "الإمام المهدي عليه السلام هو الإمام رقم كم؟", o: ["العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر"], a: 2, exp: "الإمام المهدي هو الإمام الثاني عشر.", src: "كمال الدين وتمام النعمة" },
+  { cat: "السيرة النبوية", q: "في أي مدينة وُلد النبي محمد؟", o: ["المدينة", "مكة", "الطائف", "اليمن"], a: 1, exp: "وُلد النبي في مكة المكرمة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "من هي أول زوجة للنبي محمد؟", o: ["عائشة", "خديجة", "حفصة", "أم سلمة"], a: 1, exp: "السيدة خديجة بنت خويلد هي أول زوجة للنبي.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "ما هي أول غزوة كبرى في الإسلام؟", o: ["أُحد", "بدر", "الخندق", "خيبر"], a: 1, exp: "غزوة بدر الكبرى في السنة الثانية للهجرة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "إلى أي مدينة هاجر النبي؟", o: ["الطائف", "المدينة المنورة", "اليمن", "الشام"], a: 1, exp: "هاجر النبي إلى المدينة المنورة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "في أي سنة هجرية فُتحت مكة؟", o: ["5 هـ", "6 هـ", "8 هـ", "10 هـ"], a: 2, exp: "فُتحت مكة في السنة الثامنة للهجرة.", src: "السيرة النبوية" },
+  { cat: "القرآن الكريم", q: "كم عدد سور القرآن الكريم؟", o: ["110", "114", "120", "100"], a: 1, exp: "عدد سور القرآن الكريم 114 سورة.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "ما هي أطول سورة في القرآن؟", o: ["آل عمران", "البقرة", "النساء", "الأعراف"], a: 1, exp: "سورة البقرة هي أطول سور القرآن.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "كم عدد أجزاء القرآن الكريم؟", o: ["20", "25", "30", "40"], a: 2, exp: "القرآن مقسم إلى 30 جزءًا.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "ما هي أول سورة نزلت على النبي؟", o: ["الفاتحة", "العلق", "البقرة", "المدثر"], a: 1, exp: "أول ما نزل هو أوائل سورة العلق.", src: "علوم القرآن" },
+  { cat: "التاريخ الإسلامي", q: "في أي سنة وقعت واقعة كربلاء؟", o: ["50 هـ", "60 هـ", "61 هـ", "70 هـ"], a: 2, exp: "وقعت واقعة كربلاء سنة 61 للهجرة.", src: "تاريخ الطبري" },
+  { cat: "التاريخ الإسلامي", q: "من الذي أسّس مدينة بغداد؟", o: ["أبو جعفر المنصور", "هارون الرشيد", "عبد الملك بن مروان", "معاوية"], a: 0, exp: "أسّس بغداد الخليفة العباسي أبو جعفر المنصور.", src: "تاريخ الطبري" },
+  { cat: "التاريخ الإسلامي", q: "في أي سنة تأسست الدولة العباسية؟", o: ["100 هـ", "132 هـ", "150 هـ", "200 هـ"], a: 1, exp: "تأسست الدولة العباسية سنة 132 للهجرة.", src: "تاريخ الطبري" },
+  { cat: "الأخلاق والآداب", q: "ما هو واجب المسلم تجاه والديه؟", o: ["الإعراض", "البر والإحسان", "العقوق", "الإهمال"], a: 1, exp: "بر الوالدين والإحسان إليهما من أعظم الواجبات.", src: "سورة الإسراء" },
+  { cat: "الأخلاق والآداب", q: "الصدق يعتبر من:", o: ["الأخلاق الحسنة", "الأخلاق السيئة", "الأمور المباحة", "المكروهات"], a: 0, exp: "الصدق من أفضل الأخلاق الحسنة.", src: "الأخلاق الإسلامية" },
+  { cat: "الأخلاق والآداب", q: "ماذا تعني صلة الرحم؟", o: ["قطع التواصل", "زيارة الأقارب والإحسان إليهم", "الخصام", "الإعراض"], a: 1, exp: "صلة الرحم تعني التواصل مع الأقارب والإحسان إليهم.", src: "الأخلاق الإسلامية" },
+];
+
+// ═══════════════════════════════════════════════════════════════
+// الحالة
+// ═══════════════════════════════════════════════════════════════
+const STORAGE_KEY = "riyahin_admin_questions_v1";
+let QUESTIONS = [];
+let serverQuestions = null;
+let source = "—"; // localStorage | server | defaults
+
+// ═══════════════════════════════════════════════════════════════
+// تسجيل الدخول
+// ═══════════════════════════════════════════════════════════════
+function attemptLogin() {
+  const pwd = document.getElementById("password-input").value;
+  if (pwd === ADMIN_PASSWORD) {
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("dashboard").classList.add("active");
+    initDashboard();
+  } else {
+    document.getElementById("login-error").textContent = "❌ كلمة السر غير صحيحة";
+    document.getElementById("password-input").value = "";
+  }
+}
+function logout() {
+  location.reload();
+}
+document.getElementById("password-input").addEventListener("keypress", (e) => {
+  if (e.key === "Enter") attemptLogin();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// التهيئة
+// ═══════════════════════════════════════════════════════════════
+async function initDashboard() {
+  // محاولة قراءة questions.json من الخادم
+  await tryLoadServer();
+  // التحميل: localStorage > server > defaults
+  const ls = loadFromLocalStorage();
+  if (ls && ls.length > 0) {
+    QUESTIONS = ls;
+    source = "localStorage";
+  } else if (serverQuestions && serverQuestions.length > 0) {
+    QUESTIONS = serverQuestions;
+    source = "server";
+  } else {
+    QUESTIONS = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    source = "defaults";
+  }
+  renderSourceInfo();
+  renderStats();
+  renderCategoryFilter();
+  renderQuestions();
+}
+
+async function tryLoadServer() {
+  try {
+    const resp = await fetch("questions.json?v=" + Date.now());
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data) && data.length > 0) {
+        serverQuestions = data;
+        return;
+      }
+    }
+  } catch (e) { /* لا يوجد خادم أو ملف */ }
+  serverQuestions = null;
+}
+
+function loadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+function saveToLocalStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(QUESTIONS)); } catch (e) {}
+}
+
+function renderSourceInfo() {
+  const box = document.getElementById("source-info");
+  const srcLabel = source === "localStorage" ? "💾 من localStorage (تعديلات محلية)"
+                : source === "server" ? "🌐 من questions.json (الخادم)"
+                : "📦 من الإعدادات الافتراضية";
+  const serverInfo = serverQuestions
+    ? `🌐 على الخادم: <b>${serverQuestions.length}</b> سؤال`
+    : `⚠️ لم يوجد <b>questions.json</b> على الخادم — <a href="#" onclick="exportJSON();return false;" style="color:inherit;text-decoration:underline">صدّر الملف وارفعه</a>`;
+  box.innerHTML = `
+    <strong>المصدر الحالي:</strong> ${srcLabel} — <b>${QUESTIONS.length}</b> سؤال<br>
+    ${serverInfo}<br>
+    <strong>ملاحظة:</strong> التعديلات تُحفظ في متصفحك فقط. لنشرها للجميع، اضغط <b>"تصدير questions.json"</b> ثم ارفع الملف بجانب <code>riyahin.html</code>.
+  `;
+}
+
+function renderStats() {
+  const cats = {};
+  QUESTIONS.forEach(q => cats[q.cat] = (cats[q.cat] || 0) + 1);
+  const grid = document.getElementById("stats-grid");
+  grid.innerHTML = `
+    <div class="stat-card">
+      <div class="icon">📚</div>
+      <div class="label">مجموع الأسئلة</div>
+      <div class="value">${QUESTIONS.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="icon">🏷️</div>
+      <div class="label">عدد الفئات</div>
+      <div class="value">${Object.keys(cats).length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="icon">🌐</div>
+      <div class="label">على الخادم</div>
+      <div class="value">${serverQuestions ? serverQuestions.length : "—"}</div>
+    </div>
+  `;
+}
+
+function renderCategoryFilter() {
+  const cats = [...new Set(QUESTIONS.map(q => q.cat))].sort();
+  const sel = document.getElementById("cat-filter");
+  const current = sel.value;
+  sel.innerHTML = '<option value="">كل الفئات</option>' +
+    cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  if (cats.includes(current)) sel.value = current;
+}
+
+function renderQuestions() {
+  const search = document.getElementById("search-input").value.trim().toLowerCase();
+  const catFilter = document.getElementById("cat-filter").value;
+  let filtered = QUESTIONS.map((q, i) => ({ ...q, _idx: i }));
+  if (catFilter) filtered = filtered.filter(q => q.cat === catFilter);
+  if (search) filtered = filtered.filter(q =>
+    q.q.toLowerCase().includes(search) || q.cat.toLowerCase().includes(search) ||
+    (q.exp || "").toLowerCase().includes(search)
+  );
+
+  const list = document.getElementById("questions-list");
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">لا توجد أسئلة مطابقة</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(q => `
+    <div class="question-item">
+      <div class="q-header">
+        <span class="q-cat">${escapeHtml(q.cat)}</span>
+        <span class="q-num">#${q._idx + 1}</span>
+      </div>
+      <div class="q-text">${escapeHtml(q.q)}</div>
+      <div class="q-options">
+        ${q.o.map((opt, i) => `<div class="${i === q.a ? 'correct' : ''}">${i === q.a ? '✅' : '▫️'} ${escapeHtml(opt)}</div>`).join("")}
+      </div>
+      <div class="q-actions">
+        <button class="q-edit" onclick="editQuestion(${q._idx})">✏️ تعديل</button>
+        <button class="q-dup" onclick="duplicateQuestion(${q._idx})">📋 نسخ</button>
+        <button class="q-del" onclick="deleteQuestion(${q._idx})">🗑️ حذف</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CRUD
+// ═══════════════════════════════════════════════════════════════
+function openAddModal() {
+  document.getElementById("q-modal-title").textContent = "➕ إضافة سؤال";
+  document.getElementById("q-edit-index").value = "-1";
+  ["q-cat", "q-text", "q-o0", "q-o1", "q-o2", "q-o3", "q-exp", "q-src"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("q-correct").value = "0";
+  document.getElementById("q-modal").classList.add("active");
+}
+
+function editQuestion(idx) {
+  const q = QUESTIONS[idx];
+  document.getElementById("q-modal-title").textContent = "✏️ تعديل سؤال";
+  document.getElementById("q-edit-index").value = idx;
+  document.getElementById("q-cat").value = q.cat;
+  document.getElementById("q-text").value = q.q;
+  document.getElementById("q-o0").value = q.o[0] || "";
+  document.getElementById("q-o1").value = q.o[1] || "";
+  document.getElementById("q-o2").value = q.o[2] || "";
+  document.getElementById("q-o3").value = q.o[3] || "";
+  document.getElementById("q-correct").value = String(q.a);
+  document.getElementById("q-exp").value = q.exp || "";
+  document.getElementById("q-src").value = q.src || "";
+  document.getElementById("q-modal").classList.add("active");
+}
+
+function saveQuestion() {
+  const cat = document.getElementById("q-cat").value.trim();
+  const text = document.getElementById("q-text").value.trim();
+  const opts = [0, 1, 2, 3].map(i => document.getElementById("q-o" + i).value.trim());
+  const a = parseInt(document.getElementById("q-correct").value);
+  const exp = document.getElementById("q-exp").value.trim();
+  const src = document.getElementById("q-src").value.trim();
+
+  if (!cat || !text || opts.some(o => !o) || !exp) {
+    alert("⚠️ جميع الحقول الأساسية مطلوبة");
+    return;
+  }
+  const newQ = { cat, q: text, o: opts, a, exp, src };
+  const idx = parseInt(document.getElementById("q-edit-index").value);
+  if (idx >= 0) QUESTIONS[idx] = newQ;
+  else QUESTIONS.push(newQ);
+
+  saveToLocalStorage();
+  closeModal();
+  renderSourceInfo();
+  renderStats();
+  renderCategoryFilter();
+  renderQuestions();
+  showToast(idx >= 0 ? "✅ تم التعديل" : "✅ تمت الإضافة");
+}
+
+function deleteQuestion(idx) {
+  if (!confirm("🗑️ حذف السؤال؟\n\n" + QUESTIONS[idx].q)) return;
+  QUESTIONS.splice(idx, 1);
+  saveToLocalStorage();
+  renderSourceInfo();
+  renderStats();
+  renderCategoryFilter();
+  renderQuestions();
+  showToast("🗑️ تم الحذف");
+}
+
+function duplicateQuestion(idx) {
+  const copy = JSON.parse(JSON.stringify(QUESTIONS[idx]));
+  copy.q = copy.q + " (نسخة)";
+  QUESTIONS.splice(idx + 1, 0, copy);
+  saveToLocalStorage();
+  renderSourceInfo();
+  renderStats();
+  renderQuestions();
+  showToast("📋 تم النسخ");
+}
+
+function closeModal() {
+  document.getElementById("q-modal").classList.remove("active");
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Import / Export / Sync
+// ═══════════════════════════════════════════════════════════════
+function exportJSON() {
+  const json = JSON.stringify(QUESTIONS, null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "questions.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("📤 تم التصدير — ارفع الملف بجانب riyahin.html");
+}
+
+function importJSON() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json";
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!Array.isArray(data)) throw new Error("الملف ليس مصفوفة أسئلة");
+        const valid = data.filter(q =>
+          q.cat && q.q && Array.isArray(q.o) && q.o.length >= 2 &&
+          typeof q.a === "number" && q.a >= 0 && q.a < q.o.length
+        );
+        if (valid.length === 0) throw new Error("لا أسئلة صالحة في الملف");
+        if (!confirm(`استيراد ${valid.length} سؤال؟\nسيحل محل الأسئلة الحالية (${QUESTIONS.length})`)) return;
+        QUESTIONS = valid;
+        saveToLocalStorage();
+        renderSourceInfo();
+        renderStats();
+        renderCategoryFilter();
+        renderQuestions();
+        showToast(`✅ تم استيراد ${valid.length} سؤال`);
+      } catch (err) {
+        alert("❌ خطأ في الملف:\n" + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+async function loadFromServer() {
+  await tryLoadServer();
+  if (serverQuestions && serverQuestions.length > 0) {
+    if (!confirm(`تحميل ${serverQuestions.length} سؤال من الخادم؟\nسيحل محل الأسئلة الحالية (${QUESTIONS.length})`)) {
+      renderSourceInfo();
+      return;
+    }
+    QUESTIONS = JSON.parse(JSON.stringify(serverQuestions));
+    saveToLocalStorage();
+    renderSourceInfo();
+    renderStats();
+    renderCategoryFilter();
+    renderQuestions();
+    showToast(`✅ تم التحميل من الخادم`);
+  } else {
+    alert("⚠️ لم يوجد questions.json على الخادم");
+  }
+}
+
+function previewApp() {
+  window.open("riyahin.html", "_blank");
+}
+
+function resetToDefaults() {
+  if (!confirm("♻️ استعادة الأسئلة الافتراضية؟\nسيحل محل التعديلات الحالية.")) return;
+  QUESTIONS = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+  saveToLocalStorage();
+  renderSourceInfo();
+  renderStats();
+  renderCategoryFilter();
+  renderQuestions();
+  showToast("♻️ تمت الاستعادة");
+}
+
+// ═══════════════════════════════════════════════════════════════
+// أدوات
+// ═══════════════════════════════════════════════════════════════
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = "0";
+    t.style.transition = "opacity .3s";
+    setTimeout(() => t.remove(), 300);
+  }, 2500);
+}
+</script>
+</body>
+</html>
