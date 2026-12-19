@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رياحين — مسابقات أهل البيت عليهم السلام</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brown-dark: #4A3728; --brown-deep: #33251A;
+    --bg-top: #DDD0BE; --bg-bottom: #C7B6A0;
+    --card: #FCFBF9; --card-soft: #F5EFE6;
+    --gold: #B08654; --gold-light: #C9A375;
+    --gold-soft: rgba(176,134,84,.14);
+    --text: #3B2F25; --muted: #857A6E;
+    --border: #E5DDD3;
+    --success: #4E7A51; --success-bg: #EBF3EC;
+    --danger: #C0564B; --danger-bg: #FBECEB;
+  }
+  body {
+    font-family: "Segoe UI", Tahoma, "Cairo", "Noto Kufi Arabic", sans-serif;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+    background-attachment: fixed;
+    color: var(--text); min-height: 100vh; direction: rtl;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding-bottom: 24px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .top-banner {
+    background: linear-gradient(160deg, var(--brown-dark), var(--brown-deep));
+    color: #F4ECE1; padding: 28px 20px 70px;
+    border-radius: 0 0 28px 28px; text-align: center;
+    position: relative; box-shadow: 0 8px 24px rgba(51,37,26,.25);
+  }
+  .top-banner .page-title { font-size: 26px; font-weight: 400; letter-spacing: 1px; }
+  .top-banner .page-sub { font-size: 14px; color: #D8C8B4; margin-top: 6px; line-height: 1.6; }
+  .top-banner .corner-arrow {
+    position: absolute; top: 20px; right: 16px;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    color: #F4ECE1; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer;
+  }
+  .body-wrap { padding: 0 16px; margin-top: -46px; position: relative; z-index: 2; }
+  .greeting-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 14px; }
+  .greeting-row .hello { font-size: 15px; font-weight: 700; }
+  .mini-badges { display: flex; gap: 8px; }
+  .mini-badge {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--gold-light); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(176,134,84,.35);
+    border: none; font-family: inherit;
+  }
+  .summary-card {
+    background: var(--card); border-radius: 20px;
+    padding: 16px 18px; box-shadow: 0 6px 20px rgba(74,55,40,.10);
+    margin-bottom: 18px;
+  }
+  .summary-card .card-head {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; color: var(--gold); font-weight: 700; font-size: 15px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .summary-stats .val { font-size: 20px; font-weight: 800; }
+  .summary-stats .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .emblem-area { text-align: center; padding: 10px 0 18px; }
+  .emblem-icon { width: 84px; height: 84px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; }
+  .emblem-title { font-size: 24px; font-weight: 800; color: var(--brown-dark); letter-spacing: 2px; text-shadow: 0 2px 0 rgba(255,255,255,.4); }
+  .daily-btn, .rt-btn {
+    border: none; border-radius: 16px; padding: 16px; width: 100%;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: transform .15s;
+    font-family: inherit; text-align: right; margin-bottom: 12px;
+  }
+  .daily-btn { background: linear-gradient(135deg, var(--gold), #947046); color: #FFF9F0; box-shadow: 0 6px 18px rgba(176,134,84,.35); }
+  .rt-btn { background: linear-gradient(135deg, #8B5CF6, #6D28D9); color: white; box-shadow: 0 6px 18px rgba(109,40,217,.35); }
+  .daily-btn:hover, .rt-btn:hover { transform: translateY(-2px); }
+  .daily-btn .icon, .rt-btn .icon { font-size: 30px; }
+  .daily-btn .text, .rt-btn .text { flex: 1; }
+  .daily-btn .title, .rt-btn .title { font-size: 17px; font-weight: 800; }
+  .daily-btn .sub, .rt-btn .sub { font-size: 12px; opacity: .9; margin-top: 2px; }
+  .list-card { background: var(--card); border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgba(74,55,40,.10); }
+  .category { padding: 16px 18px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .15s; }
+  .category:last-child { border-bottom: none; }
+  .category:hover { background: #F7F2EA; }
+  .category .cat-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .category .cat-info { flex: 1; }
+  .category .cat-name { font-size: 15px; font-weight: 700; }
+  .category .cat-count { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .category .arrow { color: var(--muted); font-size: 18px; }
+  .quiz-header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; }
+  .back-btn { background: var(--card); border: none; width: 40px; height: 40px; border-radius: 12px; cursor: pointer; font-size: 18px; color: var(--gold); box-shadow: 0 2px 8px rgba(74,55,40,.08); }
+  .quiz-title { flex: 1; font-size: 18px; font-weight: 800; }
+  .quiz-progress-text { font-size: 13px; font-weight: 700; color: var(--gold); }
+  .quiz-body { padding: 0 16px; }
+  .progress-bar { height: 8px; background: rgba(255,255,255,.6); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 8px; transition: width .3s ease; }
+  .question-card { background: var(--card); border-radius: 18px; padding: 18px; display: flex; gap: 10px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(74,55,40,.08); }
+  .question-num { background: var(--gold-soft); color: var(--gold); padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 13px; height: fit-content; white-space: nowrap; }
+  .question-text { font-size: 18px; font-weight: 700; line-height: 1.55; }
+  .option { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; cursor: pointer; transition: all .15s; }
+  .option:hover { border-color: var(--gold-light); }
+  .option .num { width: 32px; height: 32px; border-radius: 50%; background: var(--card-soft); color: var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+  .option .text { flex: 1; font-size: 15px; }
+  .option .mark { font-size: 20px; }
+  .option.correct { background: var(--success-bg); border-color: var(--success); }
+  .option.correct .num { background: rgba(78,122,81,.18); color: var(--success); }
+  .option.wrong { background: var(--danger-bg); border-color: var(--danger); }
+  .option.wrong .num { background: rgba(192,86,75,.18); color: var(--danger); }
+  .option.disabled { cursor: default; }
+  .explanation { background: #F6F1E7; border: 1px solid var(--gold-soft); border-radius: 14px; padding: 14px; margin-top: 12px; }
+  .explanation-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--gold); }
+  .explanation-header .label { font-weight: 800; }
+  .explanation-header .source { margin-right: auto; font-size: 11px; color: var(--muted); font-style: italic; }
+  .explanation .body { line-height: 1.6; }
+  .next-btn { width: 100%; background: linear-gradient(135deg, var(--gold), #947046); color: white; border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 14px; font-family: inherit; box-shadow: 0 4px 12px rgba(176,134,84,.35); }
+  .secondary-btn { width: 100%; background: transparent; border: 1.5px solid var(--border); border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; font-family: inherit; margin-top: 8px; }
+  .result-wrap { padding: 20px 16px; }
+  .result-title { text-align: center; font-size: 15px; color: var(--muted); font-weight: 700; margin-bottom: 18px; }
+  .score-circle { width: 200px; height: 200px; margin: 0 auto 22px; position: relative; }
+  .score-circle svg { transform: rotate(-90deg); }
+  .score-circle .percent { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-circle .num { font-size: 48px; font-weight: 800; }
+  .score-circle .msg { font-size: 14px; color: var(--muted); }
+  .result-stats { background: var(--card); border-radius: 18px; padding: 18px; display: grid; grid-template-columns: 1fr 1px 1fr 1px 1fr; gap: 12px; align-items: center; box-shadow: 0 4px 14px rgba(74,55,40,.08); }
+  .result-stats .divider { background: var(--border); height: 40px; }
+  .result-stats .item { text-align: center; }
+  .result-stats .item .num { font-size: 22px; font-weight: 800; }
+  .result-stats .item .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .home-btn { width: 100%; background: linear-gradient(135deg, var(--gold), #947046); color: white; border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 22px; font-family: inherit; box-shadow: 0 4px 12px rgba(176,134,84,.35); }
+  .name-input-wrap { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: 0 6px 20px rgba(74,55,40,.10); margin-bottom: 12px; }
+  .name-input-wrap label { display: block; font-weight: 700; margin-bottom: 10px; font-size: 14px; }
+  .name-input-wrap input { width: 100%; padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 16px; font-family: inherit; background: var(--card-soft); color: var(--text); outline: none; }
+  .name-input-wrap input:focus { border-color: var(--gold); background: white; }
+  .code-display { background: var(--card); border-radius: 18px; padding: 30px 20px; text-align: center; box-shadow: 0 6px 20px rgba(74,55,40,.10); margin-bottom: 16px; }
+  .code-display .code-value { font-size: 48px; font-weight: 800; color: var(--gold); letter-spacing: 6px; font-family: monospace; direction: ltr; margin: 8px 0; }
+  .code-display .label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .code-display .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .status-line { background: var(--card-soft); border-radius: 12px; padding: 12px 16px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 12px; border: 1px dashed var(--border); }
+  .rt-status-ok { color: var(--success); }
+  .rt-status-err { color: var(--danger); }
+  .rt-progress-bar { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(74,55,40,.08); }
+  .rt-progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .rt-progress-row:last-child { margin-bottom: 0; }
+  .rt-progress-row .lbl { font-size: 13px; font-weight: 700; min-width: 80px; }
+  .rt-progress-row .bar { flex: 1; height: 8px; background: var(--border); border-radius: 8px; overflow: hidden; }
+  .rt-progress-row .bar-fill { height: 100%; background: var(--gold); border-radius: 8px; transition: width .3s; }
+  .rt-progress-row.opponent .bar-fill { background: #8B5CF6; }
+  .rt-progress-row .count { font-size: 12px; font-weight: 700; color: var(--muted); min-width: 40px; text-align: left; }
+  .compare-card { background: var(--card); border-radius: 18px; padding: 16px; box-shadow: 0 6px 20px rgba(74,55,40,.10); margin-bottom: 20px; }
+  .player-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; }
+  .player-row.winner { background: rgba(176,134,84,.12); }
+  .player-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--card-soft); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+  .player-info { flex: 1; }
+  .player-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .player-score { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .winner-mark { font-size: 26px; visibility: hidden; }
+  .vs-divider { text-align: center; padding: 8px; color: var(--gold); font-weight: 800; font-size: 13px; letter-spacing: 3px; }
+  .share-btn { width: 100%; border: none; border-radius: 14px; padding: 15px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .share-btn.whatsapp { background: #25D366; color: white; box-shadow: 0 4px 12px rgba(37,211,102,.35); }
+  .share-btn.copy { background: var(--card); color: var(--text); border: 1.5px solid var(--border); }
+  .link-preview { background: var(--card-soft); border-radius: 10px; padding: 10px 14px; font-size: 11px; color: var(--muted); word-break: break-all; direction: ltr; text-align: left; margin-bottom: 14px; border: 1px dashed var(--border); font-family: monospace; }
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--brown-dark); color: white; padding: 12px 24px; border-radius: 12px; z-index: 1000; font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3); animation: toastIn .3s ease; }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(51,37,26,.55); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--card); border-radius: 18px; padding: 20px; max-width: 400px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .modal .title { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+  .modal .body { color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .modal .actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal button { border: none; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .modal .cancel { background: transparent; color: var(--muted); }
+  .modal .confirm { background: var(--gold); color: white; }
+  .empty { background: var(--card); border-radius: 18px; padding: 24px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ Home ═══ -->
+  <div id="screen-home" class="screen active">
+    <div class="top-banner">
+      <div class="corner-arrow" onclick="confirmReset()" title="تصفير التقدم">↻</div>
+      <div class="page-title">الصفحة الرئيسية</div>
+      <div class="page-sub">حدد نوع المحتوى وابدأ<br>المسابقة</div>
+    </div>
+    <div class="body-wrap">
+      <div class="greeting-row">
+        <div class="hello">أهلاً وسهلاً!</div>
+        <div class="mini-badges">
+          <button class="mini-badge" onclick="showInfo()" title="معلومات">i</button>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-head">‹ رياحين</div>
+        <div class="summary-stats">
+          <div><div class="val" id="stat-points">0</div><div class="lbl">النقاط</div></div>
+          <div><div class="val" id="stat-answered">0</div><div class="lbl">مجاب</div></div>
+          <div><div class="val" id="stat-correct">0</div><div class="lbl">صحيح</div></div>
+        </div>
+      </div>
+      <div class="emblem-area">
+        <div class="emblem-icon">
+          <svg viewBox="0 0 100 100" width="84" height="84" fill="none">
+            <path d="M20 25 C35 20, 48 25, 50 35 C52 25, 65 20, 80 25 C72 40, 60 48, 50 50 C40 48, 28 40, 20 25Z" fill="#4A3728"/>
+            <path d="M18 75 C32 55, 45 48, 50 42 C55 48, 68 55, 82 75 C68 70, 56 62, 50 56 C44 62, 32 70, 18 75Z" fill="#4A3728"/>
+            <circle cx="50" cy="50" r="5" fill="#B08654"/>
+          </svg>
+        </div>
+        <div class="emblem-title">رياحين</div>
+      </div>
+      <button class="daily-btn" onclick="startRandom()">
+        <div class="icon">⚡</div>
+        <div class="text">
+          <div class="title">تحدي اليوم</div>
+          <div class="sub">10 أسئلة عشوائية</div>
+        </div>
+        <div style="font-size:20px">←</div>
+      </button>
+      <button class="rt-btn" onclick="openRealTimeMenu()">
+        <div class="icon">📡</div>
+        <div class="text">
+          <div class="title">تحدي مباشر حقيقي</div>
+          <div class="sub">اتصال فوري عبر رمز أو رابط</div>
+        </div>
+        <div style="font-size:20px">←</div>
+      </button>
+      <div id="categories-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Quiz ═══ -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <button class="back-btn" onclick="goHome()">→</button>
+      <div class="quiz-title" id="quiz-title">—</div>
+      <div class="quiz-progress-text" id="quiz-progress-text">1 / 10</div>
+    </div>
+    <div class="quiz-body">
+      <div id="rt-progress-container"></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="question-card">
+        <div class="question-num" id="question-num">س1</div>
+        <div class="question-text" id="question-text">—</div>
+      </div>
+      <div id="options-container"></div>
+      <div id="explanation-container"></div>
+      <div id="next-container"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Result ═══ -->
+  <div id="screen-result" class="screen">
+    <div class="result-wrap">
+      <div class="result-title" id="result-title">—</div>
+      <div class="score-circle">
+        <svg width="200" height="200">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="#E5DDD3" stroke-width="14"/>
+          <circle id="score-arc" cx="100" cy="100" r="86" fill="none" stroke="#B08654" stroke-width="14" stroke-dasharray="540.35" stroke-dashoffset="540.35" stroke-linecap="round" style="transition: stroke-dashoffset 1s ease;"/>
+        </svg>
+        <div class="percent">
+          <div class="num" id="result-percent">0%</div>
+          <div class="msg" id="result-msg">—</div>
+        </div>
+      </div>
+      <div class="result-stats">
+        <div class="item"><div class="num" id="result-correct" style="color:var(--success)">0</div><div class="label">صحيح</div></div>
+        <div class="divider"></div>
+        <div class="item"><div class="num" id="result-wrong" style="color:var(--danger)">0</div><div class="label">خطأ</div></div>
+        <div class="divider"></div>
+        <div class="item"><div class="num" id="result-earned" style="color:var(--gold)">+0</div><div class="label">نقطة</div></div>
+      </div>
+      <button class="home-btn" onclick="goHome()">🏠 العودة للرئيسية</button>
+    </div>
+  </div>
+
+  <!-- ═══ RT Menu ═══ -->
+  <div id="screen-rt-menu" class="screen">
+    <div class="top-banner">
+      <div class="corner-arrow" onclick="goHome()">→</div>
+      <div class="page-title">تحدي مباشر</div>
+      <div class="page-sub">اختر دورك في التحدي</div>
+    </div>
+    <div class="body-wrap">
+      <button class="rt-btn" onclick="openHostScreen()">
+        <div class="icon">🏠</div>
+        <div class="text"><div class="title">إنشاء غرفة</div><div class="sub">أنت المضيف — ستحصل على رمز</div></div>
+        <div style="font-size:20px">←</div>
+      </button>
+      <button class="rt-btn" onclick="openJoinScreen()" style="background:linear-gradient(135deg,var(--gold),#947046)">
+        <div class="icon">🔗</div>
+        <div class="text"><div class="title">الانضمام لغرفة</div><div class="sub">أدخل الرمز الذي وصلك</div></div>
+        <div style="font-size:20px">←</div>
+      </button>
+      <div class="status-line" style="margin-top:20px;font-size:12px">ℹ️ التحدي المباشر يتطلب اتصال إنترنت على الجهازين</div>
+      <button class="secondary-btn" onclick="goHome()">العودة</button>
+    </div>
+  </div>
+
+  <!-- ═══ RT Host ═══ -->
+  <div id="screen-rt-host" class="screen">
+    <div class="top-banner">
+      <div class="corner-arrow" onclick="cancelRT()">→</div>
+      <div class="page-title">إنشاء غرفة</div>
+      <div class="page-sub">أدخل اسمك لبدء الغرفة</div>
+    </div>
+    <div class="body-wrap">
+      <div class="name-input-wrap"><label>اسمك</label><input id="rt-host-name" type="text" placeholder="مثال: محمد" maxlength="20" autocomplete="off"></div>
+      <button class="next-btn" onclick="startHostRoom()">إنشاء الغرفة 🏠</button>
+      <div id="rt-host-result" style="display:none;margin-top:16px">
+        <div class="code-display">
+          <div class="label">رمز الغرفة</div>
+          <div class="code-value" id="rt-code-display">—</div>
+          <div class="hint">أرسل هذا الرمز لصديقك</div>
+        </div>
+        <div class="status-line" id="rt-host-status">جارٍ التحضير...</div>
+        <button class="share-btn copy" onclick="copyRoomCode()">📋 نسخ الرمز</button>
+        <button class="share-btn whatsapp" onclick="shareRoomWhatsApp()">📲 إرسال عبر واتساب</button>
+        <div class="link-preview" id="rt-invite-link">—</div>
+        <button class="secondary-btn" onclick="cancelRT()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RT Join ═══ -->
+  <div id="screen-rt-join" class="screen">
+    <div class="top-banner">
+      <div class="corner-arrow" onclick="cancelRT()">→</div>
+      <div class="page-title">انضمام لغرفة</div>
+      <div class="page-sub">أدخل الرمز واسمك</div>
+    </div>
+    <div class="body-wrap">
+      <div class="name-input-wrap">
+        <label>رمز الغرفة (6 أحرف)</label>
+        <input id="rt-join-code" type="text" placeholder="XXXXXX" maxlength="6" autocomplete="off" style="text-align:center;letter-spacing:6px;font-family:monospace;font-size:20px;direction:ltr">
+      </div>
+      <div class="name-input-wrap"><label>اسمك</label><input id="rt-guest-name" type="text" placeholder="اسمك" maxlength="20" autocomplete="off"></div>
+      <button class="next-btn" onclick="joinRoom()">انضمام 🔗</button>
+      <div id="rt-join-status" class="status-line" style="display:none;margin-top:12px"></div>
+      <button class="secondary-btn" onclick="cancelRT()">إلغاء</button>
+    </div>
+  </div>
+
+  <!-- ═══ RT Compare ═══ -->
+  <div id="screen-rt-compare" class="screen">
+    <div class="top-banner">
+      <div class="corner-arrow" onclick="goHome()">→</div>
+      <div class="page-title" id="rt-cmp-title">النتيجة</div>
+      <div class="page-sub" id="rt-cmp-sub">—</div>
+    </div>
+    <div class="body-wrap">
+      <div class="compare-card">
+        <div class="player-row" id="rt-cmp-host-row">
+          <div class="player-avatar">🏠</div>
+          <div class="player-info">
+            <div class="player-name" id="rt-cmp-host-name">—</div>
+            <div class="player-score" id="rt-cmp-host-score">—</div>
+          </div>
+          <div class="winner-mark" id="rt-cmp-host-win">🏆</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="player-row" id="rt-cmp-guest-row">
+          <div class="player-avatar">🔗</div>
+          <div class="player-info">
+            <div class="player-name" id="rt-cmp-guest-name">—</div>
+            <div class="player-score" id="rt-cmp-guest-score">—</div>
+          </div>
+          <div class="winner-mark" id="rt-cmp-guest-win">🏆</div>
+        </div>
+      </div>
+      <button class="next-btn" onclick="openRealTimeMenu()">⚡ تحدي جديد</button>
+      <button class="secondary-btn" onclick="goHome()">🏠 الرئيسية</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <div class="title">تصفير التقدم</div>
+    <div class="body">هل تريد تصفير كل النقاط والإحصائيات؟</div>
+    <div class="actions">
+      <button class="cancel" onclick="closeModal('reset-modal')">إلغاء</button>
+      <button class="confirm" onclick="doReset()">تصفير</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// 1. الأسئلة الافتراضية (fallback إذا لم يوجد questions.json)
+// ═══════════════════════════════════════════════════════════════
+const DEFAULT_QUESTIONS = [
+  { cat: "أهل البيت", q: "من هو الإمام الأول عند المسلمين الشيعة؟", o: ["الإمام علي", "الإمام الحسن", "الإمام الحسين", "الإمام السجاد"], a: 0, exp: "الإمام علي بن أبي طالب عليه السلام هو الإمام الأول.", src: "الكافي، ج1" },
+  { cat: "أهل البيت", q: "ما هو لقب السيدة فاطمة بنت رسول الله؟", o: ["الزهراء", "الرضا", "التقي", "الهادي"], a: 0, exp: "تُلقّب السيدة فاطمة بالزهراء عليها السلام.", src: "بحار الأنوار" },
+  { cat: "أهل البيت", q: "في أي سنة هجرية استُشهد الإمام الحسين عليه السلام؟", o: ["50 هـ", "61 هـ", "70 هـ", "80 هـ"], a: 1, exp: "استُشهد الإمام الحسين في كربلاء سنة 61 للهجرة.", src: "الإرشاد للمفيد" },
+  { cat: "أهل البيت", q: "ما هو اللقب الأشهر للإمام علي بن أبي طالب؟", o: ["أمير المؤمنين", "الصادق", "الكاظم", "الجواد"], a: 0, exp: "يُلقّب الإمام علي بأمير المؤمنين عليه السلام.", src: "الكافي، ج1" },
+  { cat: "أهل البيت", q: "الإمام المهدي عليه السلام هو الإمام رقم كم؟", o: ["العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر"], a: 2, exp: "الإمام المهدي هو الإمام الثاني عشر.", src: "كمال الدين وتمام النعمة" },
+  { cat: "السيرة النبوية", q: "في أي مدينة وُلد النبي محمد؟", o: ["المدينة", "مكة", "الطائف", "اليمن"], a: 1, exp: "وُلد النبي في مكة المكرمة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "من هي أول زوجة للنبي محمد؟", o: ["عائشة", "خديجة", "حفصة", "أم سلمة"], a: 1, exp: "السيدة خديجة بنت خويلد هي أول زوجة للنبي.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "ما هي أول غزوة كبرى في الإسلام؟", o: ["أُحد", "بدر", "الخندق", "خيبر"], a: 1, exp: "غزوة بدر الكبرى في السنة الثانية للهجرة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "إلى أي مدينة هاجر النبي؟", o: ["الطائف", "المدينة المنورة", "اليمن", "الشام"], a: 1, exp: "هاجر النبي إلى المدينة المنورة.", src: "السيرة النبوية" },
+  { cat: "السيرة النبوية", q: "في أي سنة هجرية فُتحت مكة؟", o: ["5 هـ", "6 هـ", "8 هـ", "10 هـ"], a: 2, exp: "فُتحت مكة في السنة الثامنة للهجرة.", src: "السيرة النبوية" },
+  { cat: "القرآن الكريم", q: "كم عدد سور القرآن الكريم؟", o: ["110", "114", "120", "100"], a: 1, exp: "عدد سور القرآن الكريم 114 سورة.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "ما هي أطول سورة في القرآن؟", o: ["آل عمران", "البقرة", "النساء", "الأعراف"], a: 1, exp: "سورة البقرة هي أطول سور القرآن.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "كم عدد أجزاء القرآن الكريم؟", o: ["20", "25", "30", "40"], a: 2, exp: "القرآن مقسم إلى 30 جزءًا.", src: "علوم القرآن" },
+  { cat: "القرآن الكريم", q: "ما هي أول سورة نزلت على النبي؟", o: ["الفاتحة", "العلق", "البقرة", "المدثر"], a: 1, exp: "أول ما نزل هو أوائل سورة العلق.", src: "علوم القرآن" },
+  { cat: "التاريخ الإسلامي", q: "في أي سنة وقعت واقعة كربلاء؟", o: ["50 هـ", "60 هـ", "61 هـ", "70 هـ"], a: 2, exp: "وقعت واقعة كربلاء سنة 61 للهجرة.", src: "تاريخ الطبري" },
+  { cat: "التاريخ الإسلامي", q: "من الذي أسّس مدينة بغداد؟", o: ["أبو جعفر المنصور", "هارون الرشيد", "عبد الملك بن مروان", "معاوية"], a: 0, exp: "أسّس بغداد الخليفة العباسي أبو جعفر المنصور.", src: "تاريخ الطبري" },
+  { cat: "التاريخ الإسلامي", q: "في أي سنة تأسست الدولة العباسية؟", o: ["100 هـ", "132 هـ", "150 هـ", "200 هـ"], a: 1, exp: "تأسست الدولة العباسية سنة 132 للهجرة.", src: "تاريخ الطبري" },
+  { cat: "الأخلاق والآداب", q: "ما هو واجب المسلم تجاه والديه؟", o: ["الإعراض", "البر والإحسان", "العقوق", "الإهمال"], a: 1, exp: "بر الوالدين والإحسان إليهما من أعظم الواجبات.", src: "سورة الإسراء" },
+  { cat: "الأخلاق والآداب", q: "الصدق يعتبر من:", o: ["الأخلاق الحسنة", "الأخلاق السيئة", "الأمور المباحة", "المكروهات"], a: 0, exp: "الصدق من أفضل الأخلاق الحسنة.", src: "الأخلاق الإسلامية" },
+  { cat: "الأخلاق والآداب", q: "ماذا تعني صلة الرحم؟", o: ["قطع التواصل", "زيارة الأقارب والإحسان إليهم", "الخصام", "الإعراض"], a: 1, exp: "صلة الرحم تعني التواصل مع الأقارب والإحسان إليهم.", src: "الأخلاق الإسلامية" },
+];
+
+const CAT_ICONS = {
+  "أهل البيت": "⭐", "السيرة النبوية": "📖",
+  "القرآن الكريم": "📗", "التاريخ الإسلامي": "🏛️",
+  "الأخلاق والآداب": "🤝",
+};
+
+let QUESTIONS = [];
+
+// ═══════════════════════════════════════════════════════════════
+// 2. تحميل الأسئلة من questions.json (إن وُجد)
+// ═══════════════════════════════════════════════════════════════
+async function loadQuestionsFromServer() {
+  try {
+    const resp = await fetch("questions.json?v=" + Date.now());
+    if (!resp.ok) throw new Error("not found");
+    const data = await resp.json();
+    if (Array.isArray(data) && data.length > 0) {
+      const valid = data.filter(q =>
+        q.cat && q.q && Array.isArray(q.o) && q.o.length >= 2 &&
+        typeof q.a === "number" && q.a >= 0 && q.a < q.o.length
+      );
+      if (valid.length > 0) return valid;
+    }
+  } catch (e) {
+    console.log("questions.json غير متاح — استخدام الافتراضي");
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 3. الحالة والتخزين
+// ═══════════════════════════════════════════════════════════════
+const STATE_KEY = "riyahin_state_v1";
+let state = { points: 0, answered: 0, correct: 0 };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+}
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function renderStats() {
+  document.getElementById("stat-points").textContent = state.points;
+  document.getElementById("stat-answered").textContent = state.answered;
+  document.getElementById("stat-correct").textContent = state.correct;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 4. التنقل
+// ═══════════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+function goHome() {
+  currentQuiz = null;
+  cleanupRT();
+  renderCategories();
+  renderStats();
+  showScreen("screen-home");
+}
+function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+function showInfo() {
+  alert("🌿 رياحين\n\nتطبيق مسابقات أهل البيت عليهم السلام\n\n• 20+ سؤالًا في فئات متنوعة\n• تحدٍّ مباشر حقيقي عبر الإنترنت\n• يعمل بدون إنترنت (بعد التحميل)\n• النقاط محفوظة محليًا");
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 5. الفئات
+// ═══════════════════════════════════════════════════════════════
+function renderCategories() {
+  const counts = {};
+  QUESTIONS.forEach(q => counts[q.cat] = (counts[q.cat] || 0) + 1);
+  const list = document.getElementById("categories-list");
+  const cats = Object.keys(counts);
+  if (cats.length === 0) {
+    list.innerHTML = '<div class="empty">لا توجد أسئلة بعد</div>';
+    return;
+  }
+  list.innerHTML = '<div class="list-card">' + cats.map(cat => {
+    const icon = CAT_ICONS[cat] || "🏷️";
+    return `<div class="category" onclick="startCategory('${escapeJs(cat)}')">
+      <div class="cat-icon">${icon}</div>
+      <div class="cat-info">
+        <div class="cat-name">${escapeHtml(cat)}</div>
+        <div class="cat-count">${counts[cat]} سؤال</div>
+      </div>
+      <div class="arrow">‹</div>
+    </div>`;
+  }).join("") + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 6. المسابقة العادية
+// ═══════════════════════════════════════════════════════════════
+let currentQuiz = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function startRandom() {
+  const qs = shuffle(QUESTIONS).slice(0, Math.min(10, QUESTIONS.length));
+  startQuiz(qs, "تحدي اليوم", "normal");
+}
+function startCategory(cat) {
+  const pool = QUESTIONS.filter(q => q.cat === cat);
+  const qs = shuffle(pool).slice(0, 10);
+  startQuiz(qs, cat, "normal");
+}
+function startQuiz(questions, title, mode) {
+  currentQuiz = { questions, title, index: 0, correct: 0, selected: null, answered: false, mode: mode || "normal" };
+  showScreen("screen-quiz");
+  renderQuestion();
+  if (mode === "rt") renderRTProgress();
+}
+
+function renderQuestion() {
+  const q = currentQuiz.questions[currentQuiz.index];
+  const total = currentQuiz.questions.length;
+  const idx = currentQuiz.index;
+  document.getElementById("quiz-title").textContent = currentQuiz.title;
+  document.getElementById("quiz-progress-text").textContent = `${idx + 1} / ${total}`;
+  document.getElementById("progress-fill").style.width = `${((idx + 1) / total) * 100}%`;
+  document.getElementById("question-num").textContent = `س${idx + 1}`;
+  document.getElementById("question-text").textContent = q.q;
+
+  document.getElementById("options-container").innerHTML = q.o.map((text, i) => {
+    let cls = "option", mark = "";
+    if (currentQuiz.answered) {
+      cls += " disabled";
+      if (i === q.a) { cls += " correct"; mark = "✅"; }
+      else if (i === currentQuiz.selected) { cls += " wrong"; mark = "❌"; }
+    }
+    return `<div class="${cls}" onclick="selectOption(${i})">
+      <div class="num">${i + 1}</div>
+      <div class="text">${escapeHtml(text)}</div>
+      <div class="mark">${mark}</div>
+    </div>`;
+  }).join("");
+
+  const expEl = document.getElementById("explanation-container");
+  if (currentQuiz.answered) {
+    expEl.innerHTML = `<div class="explanation">
+      <div class="explanation-header">
+        <span>💡</span>
+        <span class="label">الشرح</span>
+        ${q.src ? `<span class="source">${escapeHtml(q.src)}</span>` : ""}
+      </div>
+      <div class="body">${escapeHtml(q.exp)}</div>
+    </div>`;
+  } else { expEl.innerHTML = ""; }
+
+  const nextEl = document.getElementById("next-container");
+  if (currentQuiz.answered) {
+    const isLast = idx + 1 >= total;
+    nextEl.innerHTML = `<button class="next-btn" onclick="nextQuestion()">${isLast ? "عرض النتيجة" : "السؤال التالي ←"}</button>`;
+  } else { nextEl.innerHTML = ""; }
+
+  if (currentQuiz.mode === "rt") sendRTProgress();
+}
+
+function selectOption(i) {
+  if (currentQuiz.answered) return;
+  const q = currentQuiz.questions[currentQuiz.index];
+  currentQuiz.selected = i;
+  currentQuiz.answered = true;
+  if (i === q.a) currentQuiz.correct++;
+  renderQuestion();
+}
+function nextQuestion() {
+  const total = currentQuiz.questions.length;
+  if (currentQuiz.index + 1 < total) {
+    currentQuiz.index++;
+    currentQuiz.selected = null;
+    currentQuiz.answered = false;
+    renderQuestion();
+  } else { finishQuiz(); }
+}
+function finishQuiz() {
+  const correct = currentQuiz.correct;
+  const total = currentQuiz.questions.length;
+  const earned = correct * 10;
+  state.points += earned;
+  state.answered += total;
+  state.correct += correct;
+  saveState();
+  renderStats();
+  if (currentQuiz.mode === "rt") { onRTFinished(correct); return; }
+  renderResult(correct, total, earned, currentQuiz.title);
+  showScreen("screen-result");
+}
+function renderResult(correct, total, earned, title) {
+  const percent = total === 0 ? 0 : Math.round((correct * 100) / total);
+  const wrong = total - correct;
+  let color, msg;
+  if (percent >= 70) color = "#4E7A51";
+  else if (percent >= 40) color = "#B08654";
+  else color = "#C0564B";
+  if (percent >= 90) msg = "ممتاز! 🌟";
+  else if (percent >= 70) msg = "أداء رائع! 👏";
+  else if (percent >= 50) msg = "جيد جدًا! 👍";
+  else if (percent >= 30) msg = "لا بأس، واصل! 💪";
+  else msg = "حاول مرة أخرى! 🌱";
+
+  document.getElementById("result-title").textContent = title;
+  document.getElementById("result-percent").textContent = `${percent}%`;
+  document.getElementById("result-percent").style.color = color;
+  document.getElementById("result-msg").textContent = msg;
+  document.getElementById("result-correct").textContent = correct;
+  document.getElementById("result-wrong").textContent = wrong;
+  document.getElementById("result-earned").textContent = `+${earned}`;
+
+  const arc = document.getElementById("score-arc");
+  const circumference = 2 * Math.PI * 86;
+  arc.style.stroke = color;
+  arc.style.strokeDasharray = circumference;
+  arc.style.strokeDashoffset = circumference;
+  setTimeout(() => { arc.style.strokeDashoffset = circumference * (1 - percent / 100); }, 100);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 7. التحدي المباشر (PeerJS)
+// ═══════════════════════════════════════════════════════════════
+let rt = {};
+function rtReset() {
+  rt = { peer: null, conn: null, code: null, isHost: false, hostName: null, guestName: null, questions: [], total: 0, hostProgress: { answered: 0, correct: 0 }, guestProgress: { answered: 0, correct: 0 }, hostScore: null, guestScore: null, hostDone: false, guestDone: false };
+}
+function cleanupRT() {
+  try { if (rt.conn) rt.conn.close(); } catch (e) {}
+  try { if (rt.peer) rt.peer.destroy(); } catch (e) {}
+  rtReset();
+  const el = document.getElementById("rt-progress-container");
+  if (el) el.innerHTML = "";
+}
+function cancelRT() { cleanupRT(); openRealTimeMenu(); }
+function openRealTimeMenu() { cleanupRT(); showScreen("screen-rt-menu"); }
+function openHostScreen() {
+  document.getElementById("rt-host-name").value = "";
+  document.getElementById("rt-host-result").style.display = "none";
+  showScreen("screen-rt-host");
+}
+function openJoinScreen() {
+  document.getElementById("rt-join-code").value = "";
+  document.getElementById("rt-guest-name").value = "";
+  document.getElementById("rt-join-status").style.display = "none";
+  showScreen("screen-rt-join");
+}
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function startHostRoom() {
+  const name = document.getElementById("rt-host-name").value.trim();
+  if (!name) { alert("الرجاء إدخال اسمك"); return; }
+  if (typeof Peer === "undefined") { alert("PeerJS لم يُحمَّل. تحقق من الإنترنت."); return; }
+
+  rtReset();
+  rt.isHost = true;
+  rt.hostName = name;
+  document.getElementById("rt-host-result").style.display = "block";
+  document.getElementById("rt-host-status").textContent = "⏳ جارٍ إنشاء الغرفة...";
+  document.getElementById("rt-code-display").textContent = "...";
+
+  rt.code = generateRoomCode();
+  const peerId = "riy-" + rt.code;
+  rt.peer = new Peer(peerId, {
+    config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] }
+  });
+
+  rt.peer.on("open", () => {
+    document.getElementById("rt-code-display").textContent = rt.code;
+    document.getElementById("rt-host-status").innerHTML = '<span class="rt-status-ok">✅ الغرفة جاهزة — شارك الرمز</span>';
+    const url = window.location.origin + window.location.pathname + "?rt=" + rt.code;
+    document.getElementById("rt-invite-link").textContent = url;
+  });
+
+  rt.peer.on("connection", (conn) => {
+    rt.conn = conn;
+    setupRTConn();
+    conn.on("open", () => {
+      document.getElementById("rt-host-status").innerHTML = '<span class="rt-status-ok">✅ متصل! جارٍ البدء...</span>';
+      const indices = shuffle(QUESTIONS.map((_, i) => i)).slice(0, Math.min(10, QUESTIONS.length));
+      rt.questions = indices.map(i => QUESTIONS[i]);
+      rt.total = rt.questions.length;
+      conn.send({ type: "init", hostName: rt.hostName, questions: rt.questions });
+      setTimeout(() => { startRTQuiz(); }, 1200);
+    });
+  });
+
+  rt.peer.on("error", (err) => {
+    document.getElementById("rt-host-status").innerHTML = '<span class="rt-status-err">❌ ' + escapeHtml(err.message || "خطأ") + '</span>';
+  });
+}
+
+function joinRoom() {
+  const code = document.getElementById("rt-join-code").value.trim().toUpperCase();
+  const name = document.getElementById("rt-guest-name").value.trim();
+  if (!code || code.length !== 6) { alert("الرمز يجب أن يكون 6 أحرف"); return; }
+  if (!name) { alert("الرجاء إدخال اسمك"); return; }
+  if (typeof Peer === "undefined") { alert("PeerJS لم يُحمَّل. تحقق من الإنترنت."); return; }
+
+  rtReset();
+  rt.isHost = false;
+  rt.guestName = name;
+  rt.code = code;
+  document.getElementById("rt-join-status").style.display = "block";
+  document.getElementById("rt-join-status").innerHTML = "⏳ جارٍ الاتصال...";
+
+  rt.peer = new Peer(null, {
+    config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }
+  });
+
+  rt.peer.on("open", () => {
+    const conn = rt.peer.connect("riy-" + code, { reliable: true });
+    rt.conn = conn;
+    setupRTConn();
+    conn.on("open", () => {
+      document.getElementById("rt-join-status").innerHTML = '<span class="rt-status-ok">✅ متصل! في انتظار البدء...</span>';
+      conn.send({ type: "joined", guestName: rt.guestName });
+    });
+  });
+
+  rt.peer.on("error", (err) => {
+    const msg = err.type === "peer-unavailable" ? "لم أجد الغرفة — تأكد من الرمز" : (err.message || "خطأ");
+    document.getElementById("rt-join-status").innerHTML = '<span class="rt-status-err">❌ ' + escapeHtml(msg) + '</span>';
+  });
+}
+
+function setupRTConn() {
+  rt.conn.on("data", (data) => {
+    if (data.type === "init") {
+      rt.hostName = data.hostName;
+      rt.questions = data.questions;
+      rt.total = rt.questions.length;
+      document.getElementById("rt-join-status").innerHTML = '<span class="rt-status-ok">✅ استلمت الأسئلة! جارٍ البدء...</span>';
+      setTimeout(() => { startRTQuiz(); }, 1200);
+    }
+    if (data.type === "progress") {
+      if (rt.isHost) rt.guestProgress = data.p;
+      else rt.hostProgress = data.p;
+      renderRTProgress();
+    }
+    if (data.type === "done") {
+      if (rt.isHost) { rt.guestScore = data.correct; rt.guestDone = true; }
+      else { rt.hostScore = data.correct; rt.hostDone = true; }
+      checkRTBothDone();
+    }
+  });
+  rt.conn.on("close", () => { showToast("⚠️ انقطع الاتصال بالمنافس"); });
+}
+
+function startRTQuiz() {
+  const title = rt.isHost ? ("تحدي " + (rt.guestName || "المنافس")) : ("تحدي " + (rt.hostName || "المضيف"));
+  startQuiz(rt.questions, title, "rt");
+}
+function sendRTProgress() {
+  if (!currentQuiz || currentQuiz.mode !== "rt" || !rt.conn) return;
+  const p = { answered: currentQuiz.index + (currentQuiz.answered ? 1 : 0), correct: currentQuiz.correct };
+  if (rt.isHost) rt.hostProgress = p; else rt.guestProgress = p;
+  try { rt.conn.send({ type: "progress", p }); } catch (e) {}
+  renderRTProgress();
+}
+function renderRTProgress() {
+  const container = document.getElementById("rt-progress-container");
+  if (!container || !currentQuiz || currentQuiz.mode !== "rt") return;
+  const me = rt.isHost ? rt.hostProgress : rt.guestProgress;
+  const opp = rt.isHost ? rt.guestProgress : rt.hostProgress;
+  const myName = rt.isHost ? (rt.hostName || "أنت") : (rt.guestName || "أنت");
+  const oppName = rt.isHost ? (rt.guestName || "المنافس") : (rt.hostName || "المنافس");
+  const total = currentQuiz.questions.length;
+  container.innerHTML = `<div class="rt-progress-bar">
+    <div class="rt-progress-row">
+      <div class="lbl">🧑 ${escapeHtml(myName)}</div>
+      <div class="bar"><div class="bar-fill" style="width:${(me.answered/total)*100}%"></div></div>
+      <div class="count">${me.answered}/${total}</div>
+    </div>
+    <div class="rt-progress-row opponent">
+      <div class="lbl">👤 ${escapeHtml(oppName)}</div>
+      <div class="bar"><div class="bar-fill" style="width:${(opp.answered/total)*100}%"></div></div>
+      <div class="count">${opp.answered}/${total}</div>
+    </div>
+  </div>`;
+}
+function onRTFinished(correct) {
+  if (rt.isHost) rt.hostScore = correct; else rt.guestScore = correct;
+  try { if (rt.conn) rt.conn.send({ type: "done", correct: correct }); } catch (e) {}
+  if (rt.isHost) rt.hostDone = true; else rt.guestDone = true;
+  checkRTBothDone();
+  if (!(rt.isHost ? rt.guestDone : rt.hostDone)) {
+    document.getElementById("rt-progress-container").innerHTML = `<div class="status-line" style="margin-top:20px">✅ أنهيت! في انتظار انتهاء المنافس...</div>`;
+  }
+}
+function checkRTBothDone() {
+  if (rt.hostDone && rt.guestDone) {
+    const hn = rt.hostName, hs = rt.hostScore, gn = rt.guestName, gs = rt.guestScore;
+    document.getElementById("rt-cmp-host-name").textContent = hn;
+    document.getElementById("rt-cmp-host-score").textContent = `${hs} / ${rt.total}`;
+    document.getElementById("rt-cmp-guest-name").textContent = gn;
+    document.getElementById("rt-cmp-guest-score").textContent = `${gs} / ${rt.total}`;
+    const hostWin = document.getElementById("rt-cmp-host-win");
+    const guestWin = document.getElementById("rt-cmp-guest-win");
+    const hostRow = document.getElementById("rt-cmp-host-row");
+    const guestRow = document.getElementById("rt-cmp-guest-row");
+    hostWin.style.visibility = "hidden"; guestWin.style.visibility = "hidden";
+    hostRow.classList.remove("winner"); guestRow.classList.remove("winner");
+    let title, sub;
+    if (hs > gs) { title = "🏆 " + hn + " فاز!"; sub = "أحسن " + hn; hostWin.style.visibility = "visible"; hostRow.classList.add("winner"); }
+    else if (gs > hs) { title = "🏆 " + gn + " فاز!"; sub = "أحسن " + gn; guestWin.style.visibility = "visible"; guestRow.classList.add("winner"); }
+    else { title = "🤝 تعادل!"; sub = "أداء متساوٍ"; hostWin.style.visibility = "visible"; guestWin.style.visibility = "visible"; hostRow.classList.add("winner"); guestRow.classList.add("winner"); }
+    document.getElementById("rt-cmp-title").textContent = title;
+    document.getElementById("rt-cmp-sub").textContent = sub;
+    showScreen("screen-rt-compare");
+  }
+}
+function copyRoomCode() {
+  if (!rt.code) return;
+  const text = rt.code;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("✅ تم نسخ الرمز: " + text)).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function shareRoomWhatsApp() {
+  if (!rt.code) return;
+  const url = window.location.origin + window.location.pathname + "?rt=" + rt.code;
+  const text = `🌿 تحدي رياحين!\n\nالرمز: *${rt.code}*\nأو افتح: ${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); showToast("✅ تم النسخ"); } catch (e) { showToast("⚠️ تعذّر النسخ"); }
+  document.body.removeChild(ta);
+}
+function checkRTParam() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("rt");
+  if (code && code.length === 6) {
+    openJoinScreen();
+    document.getElementById("rt-join-code").value = code.toUpperCase();
+    showToast("📥 أدخل اسمك وانضم للغرفة!");
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 8. أدوات
+// ═══════════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(() => t.remove(), 300); }, 2500);
+}
+function escapeHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function escapeJs(s) { return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+function confirmReset() { document.getElementById("reset-modal").classList.add("active"); }
+function doReset() { state = { points: 0, answered: 0, correct: 0 }; saveState(); renderStats(); closeModal("reset-modal"); }
+
+// ═══════════════════════════════════════════════════════════════
+// 9. التشغيل
+// ═══════════════════════════════════════════════════════════════
+(async function init() {
+  const fromServer = await loadQuestionsFromServer();
+  QUESTIONS = fromServer || JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+  loadState();
+  renderStats();
+  renderCategories();
+  checkRTParam();
+})();
+</script>
+</body>
+</html>
